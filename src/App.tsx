@@ -10,9 +10,7 @@ import {
 } from 'react-router-dom'
 import { LANGUAGES, type Language } from './i18n'
 import Landing from './Landing'
-import { LicenseProvider } from './LicenseContext'
 import MergerApp from './MergerApp'
-import Unlock from './Unlock'
 
 type Theme = 'light' | 'dark'
 
@@ -167,17 +165,13 @@ const router = createBrowserRouter([
     element: <AppShell />,
     children: [
       { index: true, element: <Landing /> },
-      { path: 'unlock', element: <Unlock /> },
       { path: 'app', element: <MergerApp /> },
+      { path: 'unlock', element: <Navigate to="/app" replace /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ])
 
 export default function App() {
-  return (
-    <LicenseProvider>
-      <RouterProvider router={router} />
-    </LicenseProvider>
-  )
+  return <RouterProvider router={router} />
 }

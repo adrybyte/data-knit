@@ -26,7 +26,7 @@ export type UseCsvParserResult = {
 }
 
 /** Número máximo de filas que se renderizan en la tabla de previsualización. */
-export const DEMO_PREVIEW_ROW_LIMIT = 50
+export const PREVIEW_ROW_LIMIT = 100
 
 /**
  * Recorta las filas que se muestran en la previsualización. La fusión y la
@@ -34,7 +34,7 @@ export const DEMO_PREVIEW_ROW_LIMIT = 50
  */
 export function getPreviewRows<T>(
   rows: readonly T[],
-  limit: number = DEMO_PREVIEW_ROW_LIMIT,
+  limit: number = PREVIEW_ROW_LIMIT,
 ): T[] {
   return rows.slice(0, limit)
 }

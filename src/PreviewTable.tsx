@@ -6,7 +6,6 @@ type PreviewTableProps = {
   headers: string[]
   rows: CsvRow[]
   totalRows: number
-  isDemo: boolean
   onExport: () => void
 }
 
@@ -14,7 +13,6 @@ export default function PreviewTable({
   headers,
   rows,
   totalRows,
-  isDemo,
   onExport,
 }: PreviewTableProps) {
   const { t } = useTranslation()
@@ -23,17 +21,9 @@ export default function PreviewTable({
     <section className="rounded-md border border-slate-200 dark:border-slate-800">
       <div className="flex flex-col gap-3 border-b border-slate-200 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
-              {t('PreviewTitle')}
-            </h2>
-
-            {isDemo ? (
-              <span className="inline-flex items-center rounded-md border border-slate-300 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider text-slate-500 dark:border-slate-700 dark:text-slate-400">
-                {t('DemoMode')}
-              </span>
-            ) : null}
-          </div>
+          <h2 className="text-sm font-medium text-slate-900 dark:text-slate-100">
+            {t('PreviewTitle')}
+          </h2>
 
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             {t('PreviewShowing', { shown: rows.length, total: totalRows })}

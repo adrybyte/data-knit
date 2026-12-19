@@ -128,27 +128,6 @@ export async function mergeCsvData(
   }
 }
 
-export type ExportCsvOutcome = 'downloaded' | 'demo-blocked'
-
-export type ExportCsvOptions = {
-  isDemo: boolean
-  fileName?: string
-}
-
-/**
- * Exporta el CSV completo. En Demo Mode no inicia la descarga y devuelve
- * `demo-blocked` para que la UI muestre el modal de desbloqueo.
- */
-export function exportCsv(
-  csv: string,
-  { isDemo, fileName }: ExportCsvOptions,
-): ExportCsvOutcome {
-  if (isDemo) return 'demo-blocked'
-
-  downloadCsv(csv, fileName)
-  return 'downloaded'
-}
-
 /**
  * Fuerza la descarga local del CSV. El BOM inicial ayuda a Excel a
  * interpretar correctamente los acentos como UTF-8.

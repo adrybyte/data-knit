@@ -1,31 +1,27 @@
 import { useCallback, useMemo, useState } from 'react'
 import { Info } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import ColumnMapper, { type ColumnMapping } from './ColumnMapper'
-import DemoExportModal from './DemoExportModal'
 import FileUpload from './FileUpload'
-import { useLicense } from './LicenseContext'
-import { exportCsv, mergeCsvData, type MergeResult } from './mergeCsv'
+import { downloadCsv, mergeCsvData, type MergeResult } from './mergeCsv'
 import PreviewTable from './PreviewTable'
 import { createSampleFiles } from './sampleData'
 import { getPreviewRows, type CsvData } from './useCsvParser'
 
 export default function MergerApp() {
   const { t } = useTranslation()
-  const { isDemo } = useLicense()
   const [searchParams] = useSearchParams()
-  const isSampleDemo = searchParams.get('demo') === 'true'
+  const isSampleData = searchParams.get('demo') === 'true'
   const sampleFiles = useMemo(
-    () => (isSampleDemo ? createSampleFiles() : null),
-    [isSampleDemo],
+    () => (isSampleData ? createSampleFiles() : null),
+    [isSampleData],
   )
   const [mainData, setMainData] = useState<CsvData | null>(null)
   const [mergeData, setMergeData] = useState<CsvData | null>(null)
   const [mergedResult, setMergedResult] = useState<MergeResult | null>(null)
   const [isMerging, setIsMerging] = useState(false)
   const [mergeError, setMergeError] = useState(false)
-  const [isDemoModalOpen, setIsDemoModalOpen] = useState(false)
 
   const handleMainParsed = useCallback((parsed: CsvData | null) => {
     setMainData(parsed)
@@ -63,42 +59,24 @@ export default function MergerApp() {
   const handleExport = useCallback(() => {
     if (!mergedResult) return
 
-    const outcome = exportCsv(mergedResult.csv, { isDemo })
-
-    if (outcome === 'demo-blocked') {
-      setIsDemoModalOpen(true)
-    }
-  }, [isDemo, mergedResult])
-
-  const closeDemoModal = useCallback(() => {
-    setIsDemoModalOpen(false)
-  }, [])
+    downloadCsv(mergedResult.csv)
+  }, [mergedResult])
 
   const previewRows = mergedResult ? getPreviewRows(mergedResult.rows) : []
 
   return (
     <main className="flex-1 overflow-y-auto px-4 py-10 sm:px-6">
       <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
-        {isSampleDemo ? (
-          <div className="flex flex-col gap-2 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800 dark:bg-slate-900">
-            <div className="flex items-start gap-2">
-              <Info
-                className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500"
-                strokeWidth={1.5}
-                aria-hidden="true"
-              />
-              <p className="text-xs leading-5 text-slate-600 dark:text-slate-400">
-                {t('SampleDemoBanner')}
-              </p>
-            </div>
-
-            <Link
-              to="/unlock"
-              state={{ from: '/app' }}
-              className="inline-flex shrink-0 items-center text-xs font-medium text-slate-900 underline decoration-slate-300 underline-offset-4 transition-colors duration-150 hover:text-slate-600 focus-visible:outline focus-visible:outline-1 focus-visible:outline-offset-2 focus-visible:outline-slate-400 dark:text-slate-100 dark:decoration-slate-700 dark:hover:text-slate-300 dark:focus-visible:outline-slate-600"
-            >
-              {t('ActivateFullVersion')}
-            </Link>
+        {isSampleData ? (
+          <div className="flex items-start gap-2 rounded-md border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-800 dark:bg-slate-900">
+            <Info
+              className="mt-0.5 h-4 w-4 shrink-0 text-slate-400 dark:text-slate-500"
+              strokeWidth={1.5}
+              aria-hidden="true"
+            />
+            <p className="text-xs leading-5 text-slate-600 dark:text-slate-400">
+              {t('SampleDataBanner')}
+            </p>
           </div>
         ) : null}
 
@@ -137,13 +115,10 @@ export default function MergerApp() {
             headers={mergedResult.headers}
             rows={previewRows}
             totalRows={mergedResult.rowCount}
-            isDemo={isDemo}
             onExport={handleExport}
           />
         ) : null}
       </div>
-
-      <DemoExportModal open={isDemoModalOpen} onClose={closeDemoModal} />
     </main>
   )
 }
