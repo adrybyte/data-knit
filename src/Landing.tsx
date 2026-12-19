@@ -112,7 +112,8 @@ export default function Landing() {
                       </Link>
                     </div>
 
-                    <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-2 text-xs"><a className="font-medium text-emerald-600 hover:underline dark:text-emerald-400" href="https://es.fiverr.com/adrian_olmo/clean-your-messy-excel-or-csv-and-build-a-clear-tracker" target="_blank" rel="noopener noreferrer">{t('LandingFiverrCta')}</a></p>
+          <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
                       {t('LandingHeroNote')}
                     </p>
                   </motion.div>

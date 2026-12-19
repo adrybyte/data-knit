@@ -4,6 +4,10 @@
 
 Data Knit joins CSV files locally using a visual VLOOKUP-style column mapper. Parsing, merging, previewing, and exporting all happen on your device — files are never uploaded.
 
+**Try it free:** https://data-knit.pages.dev/
+
+Need your Excel or CSV files cleaned or merged for you? Adrian offers custom data cleaning and merging on [Fiverr](https://es.fiverr.com/adrian_olmo/clean-your-messy-excel-or-csv-and-build-a-clear-tracker).
+
 ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-61DAFB?style=flat-square&logo=react&logoColor=black)
 ![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
