@@ -54,16 +54,7 @@ const PRODUCTS = [
 
 const STATUSES = ['Paid', 'Pending', 'Refunded']
 
-const USER_HEADERS = [
-  'user_id',
-  'name',
-  'email',
-  'city',
-  'order_id',
-  'product',
-  'amount',
-  'status',
-]
+const USER_HEADERS = ['user_id', 'name', 'email', 'city']
 
 const ORDER_HEADERS = ['user_id', 'order_id', 'product', 'amount', 'status']
 
@@ -73,17 +64,11 @@ const users = Array.from({ length: 100 }, (_, index) => {
   const lastName = LAST_NAMES[Math.floor(index / FIRST_NAMES.length) % LAST_NAMES.length]
   const city = CITIES[index % CITIES.length]
 
-  // The last four columns are intentionally empty lookup placeholders that
-  // the merge fills from the orders dataset.
   return [
     id,
     `${firstName} ${lastName}`,
     `${firstName.toLowerCase()}.${lastName.toLowerCase()}${id}@example.com`,
     city,
-    '',
-    '',
-    '',
-    '',
   ].join(',')
 })
 

@@ -42,13 +42,53 @@ function yieldToMainThread(): Promise<void> {
 }
 
 /**
- * Cruce tipo VLOOKUP, en el cliente:
- * - El primer par del mapeo define la columna clave (Main -> Data).
- * - Indexa el CSV secundario en un Map por valor de clave: O(n).
- * - Recorre el CSV principal una sola vez: O(m).
+ * Construye el esquema de salida del left join: primero las columnas del CSV
+ * principal y después todas las del secundario salvo la clave usada en el
+ * mapeo. Si una columna secundaria ya existe en el principal se le añade el
+ * sufijo `_2` (o el siguiente disponible) para no duplicar encabezados.
+ */
+type SecondaryColumn = {
+  source: string
+  target: string
+}
+
+export function buildOutputSchema(
+  mainHeaders: readonly string[],
+  dataHeaders: readonly string[],
+  dataKey: string,
+): { headers: string[]; secondaryColumns: SecondaryColumn[] } {
+  const usedHeaders = new Set(mainHeaders)
+  const headers = [...mainHeaders]
+  const secondaryColumns: SecondaryColumn[] = []
+
+  for (const source of dataHeaders) {
+    if (source === dataKey) continue
+
+    let target = source
+    if (usedHeaders.has(target)) {
+      let suffix = 2
+      while (usedHeaders.has(`${source}_${suffix}`)) suffix += 1
+      target = `${source}_${suffix}`
+    }
+
+    usedHeaders.add(target)
+    headers.push(target)
+    secondaryColumns.push({ source, target })
+  }
+
+  return { headers, secondaryColumns }
+}
+
+/**
+ * Left join en el cliente:
+ * - El mapeo define el par de columnas clave (principal -> secundario).
+ * - Indexa el CSV secundario en un Map por valor de clave: O(n). Si hay
+ *   claves duplicadas se conserva la primera fila encontrada.
+ * - Recorre el CSV principal una sola vez: O(m), manteniendo el orden y una
+ *   fila de salida por cada fila principal.
+ * - Añade todas las columnas del secundario excepto la clave; las filas sin
+ *   coincidencia reciben cadenas vacías en esas columnas.
  * - Cede el hilo cada `YIELD_EVERY` filas para no bloquear la UI.
- * - Las columnas mapeadas toman el valor del CSV secundario; el resto
- *   conserva el valor del CSV principal.
  */
 export async function mergeCsvData(
   main: CsvData,
@@ -56,20 +96,29 @@ export async function mergeCsvData(
   mapping: ColumnMapping,
   onProgress?: MergeProgressCallback,
 ): Promise<MergeResult> {
-  const mappedPairs = Object.entries(mapping).filter(([, dataHeader]) => dataHeader !== '')
+  const { mainKey, dataKey } = mapping
 
-  const [keyMainHeader, keyDataHeader] = mappedPairs[0] ?? []
-
-  if (!keyMainHeader || !keyDataHeader) {
+  if (
+    !mainKey ||
+    !dataKey ||
+    !main.headers.includes(mainKey) ||
+    !data.headers.includes(dataKey)
+  ) {
     throw new MergeError()
   }
+
+  const { headers, secondaryColumns } = buildOutputSchema(
+    main.headers,
+    data.headers,
+    dataKey,
+  )
 
   // Índice del CSV secundario: clave normalizada -> primera fila encontrada.
   const dataIndex = new Map<string, CsvRow>()
 
   for (let index = 0; index < data.rows.length; index += 1) {
     const row = data.rows[index]
-    const key = normalizeKey(row[keyDataHeader])
+    const key = normalizeKey(row[dataKey])
 
     if (key !== '' && !dataIndex.has(key)) {
       dataIndex.set(key, row)
@@ -85,22 +134,19 @@ export async function mergeCsvData(
 
   for (let index = 0; index < main.rows.length; index += 1) {
     const mainRow = main.rows[index]
-    const key = normalizeKey(mainRow[keyMainHeader])
+    const key = normalizeKey(mainRow[mainKey])
     const match = key === '' ? undefined : dataIndex.get(key)
+    const merged: CsvRow = {}
 
-    // Sin coincidencia reutilizamos la fila original (evita 50k copias extra).
-    let merged: CsvRow = mainRow
-
-    if (match) {
-      merged = { ...mainRow }
-      matchedCount += 1
-
-      for (const [mainHeader, dataHeader] of mappedPairs) {
-        // La clave se conserva tal como viene en el CSV principal.
-        if (mainHeader === keyMainHeader) continue
-        merged[mainHeader] = match[dataHeader] ?? ''
-      }
+    for (const header of main.headers) {
+      merged[header] = mainRow[header] ?? ''
     }
+
+    for (const { source, target } of secondaryColumns) {
+      merged[target] = match ? (match[source] ?? '') : ''
+    }
+
+    if (match) matchedCount += 1
 
     mergedRows[index] = merged
 
@@ -114,13 +160,13 @@ export async function mergeCsvData(
 
   const csv =
     mergedRows.length > 0
-      ? Papa.unparse(mergedRows, { columns: main.headers, newline: '\r\n' })
+      ? Papa.unparse(mergedRows, { columns: headers, newline: '\r\n' })
       : // Papa.unparse no emite encabezados para un array vacío.
-        Papa.unparse([main.headers], { newline: '\r\n' })
+        Papa.unparse([headers], { newline: '\r\n' })
 
   return {
     csv,
-    headers: main.headers,
+    headers,
     rows: mergedRows,
     rowCount: mergedRows.length,
     matchedCount,
